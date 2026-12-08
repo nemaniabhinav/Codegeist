@@ -1,0 +1,20 @@
+import { strict as assert } from 'node:assert'
+import { analyzeDemo, demoFacts } from '../lib/shipsignal.ts'
+
+const initial = analyzeDemo()
+assert.equal(initial.length, 6)
+assert.equal(initial.find(r=>r.id==='RISK-01')?.severity, 'Critical')
+assert.equal(initial.find(r=>r.id==='RISK-05')?.confidence, 'Low')
+assert.equal(analyzeDemo({'RISK-01':{status:'Investigating'}}).find(r=>r.id==='RISK-01')?.status, 'Investigating')
+assert.equal(analyzeDemo({}, {...demoFacts, acceptanceVerified:true}).some(r=>r.id==='RISK-01'), false)
+assert.equal(analyzeDemo({}, {...demoFacts, recoveryEvidencePresent:true}).some(r=>r.id==='RISK-05'), false)
+assert.equal(analyzeDemo({}, {...demoFacts, recoveryEvidencePresent:null}).some(r=>r.id==='RISK-05'), true)
+assert.equal(analyzeDemo({}, {...demoFacts, requiredReviewApproved:true}).some(r=>r.id==='RISK-03'), false)
+assert.equal(analyzeDemo({}, {...demoFacts, dependencyResolved:true}).some(r=>r.id==='RISK-02'), false)
+assert.equal(analyzeDemo({}, {...demoFacts, decisionNeedsRevalidation:false}).some(r=>r.id==='RISK-04'), false)
+assert.equal(analyzeDemo({}, {...demoFacts, healthReviewApproved:false}).some(r=>r.id==='RISK-06'), false)
+assert.equal(analyzeDemo({}, {...demoFacts, requirementDone:null}).some(r=>r.id==='RISK-01'), false)
+assert.equal(analyzeDemo({'RISK-01':{status:'Dismissed',reason:'Verified elsewhere'}}).find(r=>r.id==='RISK-01')?.status, 'Dismissed')
+assert.deepEqual(initial.map(r=>r.severity), ['Critical', 'High', 'High', 'Medium', 'Low', 'Low'])
+assert.ok(initial.every(r=>r.evidence.length > 0 && r.next.length > 0))
+console.log('ShipSignal rule checks passed')
